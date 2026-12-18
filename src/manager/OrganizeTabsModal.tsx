@@ -52,6 +52,7 @@ export function OrganizeTabsModal({ existingSessions, onApplied, onClose }: Prop
   const [preview, setPreview] = useState<OrganizePreview>(EMPTY_PREVIEW);
   const [validated, setValidated] = useState<TabOrganizationPayload | null>(null);
   const [clarificationAnswer, setClarificationAnswer] = useState('');
+  const [groupNames, setGroupNames] = useState<Record<string, string>>({});
   const [duplicateChoices, setDuplicateChoices] = useState<Record<number, 'duplicate' | 'skip'>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [applying, setApplying] = useState(false);
@@ -128,6 +129,7 @@ export function OrganizeTabsModal({ existingSessions, onApplied, onClose }: Prop
         signal: controller.signal,
         onAttemptStart: () => {
           setPreview(EMPTY_PREVIEW);
+          setGroupNames({});
           setStatus('generating');
         },
         onEvent: applyStreamEvent,
@@ -154,7 +156,10 @@ export function OrganizeTabsModal({ existingSessions, onApplied, onClose }: Prop
       const now = Date.now();
       let created = 0;
 
-      for (const group of validated.groups) {
+      for (let i = 0; i < validated.groups.length; i++) {
+        const group = validated.groups[i];
+        const key = group.group_id || String(i);
+        const finalName = (groupNames[key] ?? group.suggested_collection_name).trim() || group.suggested_collection_name;
         const groupTabs = group.tab_ids
           .filter((id) => duplicateChoices[id] !== 'skip')
           .map((id, idx) => {
@@ -174,7 +179,7 @@ export function OrganizeTabsModal({ existingSessions, onApplied, onClose }: Prop
 
         await addSessionVerified({
           id: uid(),
-          name: group.suggested_collection_name,
+          name: finalName,
           createdAt: now,
           updatedAt: now,
           source: 'all',
@@ -254,12 +259,24 @@ export function OrganizeTabsModal({ existingSessions, onApplied, onClose }: Prop
 
         {preview.groups.length > 0 && (
           <div className="ai-preview">
-            {preview.groups.map((g, i) => (
-              <div key={g.group_id || i} className="org-group">
+            {preview.groups.map((g, i) => {
+              const key = g.group_id || String(i);
+              return (
+              <div key={key} className="org-group">
                 <div className="org-group-head">
-                  <strong>
-                    <Layers size={14} /> {g.suggested_collection_name}
-                  </strong>
+                  <div className="org-group-name-wrap">
+                    <Layers size={14} />
+                    <input
+                      className="input input-sm"
+                      maxLength={80}
+                      disabled={isBusy}
+                      value={groupNames[key] ?? g.suggested_collection_name}
+                      onChange={(e) =>
+                        setGroupNames((prev) => ({ ...prev, [key]: e.target.value }))
+                      }
+                      aria-label="Collection name"
+                    />
+                  </div>
                   <span className="ai-chip">{g.category}</span>
                 </div>
                 <p className="ai-summary-text">{g.description}</p>
@@ -271,7 +288,8 @@ export function OrganizeTabsModal({ existingSessions, onApplied, onClose }: Prop
                   ))}
                 </ul>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 

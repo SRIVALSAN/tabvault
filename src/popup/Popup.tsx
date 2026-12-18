@@ -271,31 +271,8 @@ export function Popup() {
       {!pending && status && <StatusLine status={status} />}
 
       <section className="recent">
-        <div className="recent-head">
-          <span>Recent sessions</span>
-          <span className="muted">
-            {plural(sessions.length, 'session')} · {plural(totalTabs, 'tab')}
-          </span>
-        </div>
-        {recent.length === 0 ? (
-          <p className="empty-small">No saved sessions yet.</p>
-        ) : (
-          <ul className="recent-list">
-            {recent.map((s) => (
-              <li key={s.id}>
-                <button className="recent-item" onClick={() => openManager(s.id).then(() => window.close())}>
-                  <span className="recent-name">{s.name}</span>
-                  <span className="recent-meta">
-                    {plural(s.tabs.length, 'tab')} · {formatRelative(s.createdAt)}
-                  </span>
-                  <ChevronRight size={14} className="muted" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
         <button className="link-btn" onClick={() => openManager().then(() => window.close())}>
-          Open session manager <ExternalLink size={12} />
+          Open session manager ({plural(sessions.length, 'session')} · {plural(totalTabs, 'tab')}) <ExternalLink size={12} />
         </button>
       </section>
     </div>

@@ -47,6 +47,10 @@ export async function getSession(id: string): Promise<Session | undefined> {
 export function addSessionVerified(session: Session): Promise<Session> {
   return serial(async () => {
     const data = await readVault();
+    const normalized = session.name.trim().toLowerCase();
+    if (data.sessions.some((s) => s.name.trim().toLowerCase() === normalized)) {
+      throw new Error(`A collection named "${session.name.trim()}" already exists.`);
+    }
     data.sessions.push(session);
     await writeVault(data);
 
@@ -65,7 +69,18 @@ export function addSessionVerified(session: Session): Promise<Session> {
 }
 
 export function renameSession(id: string, name: string): Promise<void> {
-  return updateSession(id, (s) => ({ ...s, name: name.trim() || s.name }));
+  const trimmed = name.trim();
+  if (!trimmed) return Promise.resolve();
+  return serial(async () => {
+    const data = await readVault();
+    const idx = data.sessions.findIndex((s) => s.id === id);
+    if (idx === -1) throw new Error('Session no longer exists.');
+    if (data.sessions.some((s) => s.id !== id && s.name.trim().toLowerCase() === trimmed.toLowerCase())) {
+      throw new Error(`A collection named "${trimmed}" already exists.`);
+    }
+    data.sessions[idx] = { ...data.sessions[idx], name: trimmed, updatedAt: Date.now() };
+    await writeVault(data);
+  });
 }
 
 export function removeTabsFromSession(id: string, tabIds: string[]): Promise<void> {
@@ -86,13 +101,24 @@ export function saveSessionAiSummary(
   aiSummary: AiSummaryMetadata,
   approvedName?: string,
 ): Promise<void> {
-  return updateSession(id, (s) => {
+  return serial(async () => {
+    const data = await readVault();
+    const idx = data.sessions.findIndex((s) => s.id === id);
+    if (idx === -1) throw new Error('Session no longer exists.');
     const trimmed = approvedName?.trim();
-    return {
-      ...s,
+    if (
+      trimmed &&
+      data.sessions.some((s) => s.id !== id && s.name.trim().toLowerCase() === trimmed.toLowerCase())
+    ) {
+      throw new Error(`A collection named "${trimmed}" already exists.`);
+    }
+    data.sessions[idx] = {
+      ...data.sessions[idx],
       ...(trimmed ? { name: trimmed } : {}),
       aiSummary: { ...aiSummary, stale: false },
+      updatedAt: Date.now(),
     };
+    await writeVault(data);
   });
 }
 
