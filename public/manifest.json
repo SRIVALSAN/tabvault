@@ -2,10 +2,11 @@
   "manifest_version": 3,
   "name": "TabVault",
   "short_name": "TabVault",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Save open tabs into named sessions, close them, and restore them later. All data stays on your device.",
   "minimum_chrome_version": "104",
   "permissions": ["tabs", "storage", "unlimitedStorage", "favicon"],
+  "host_permissions": ["https://generativelanguage.googleapis.com/*"],
   "action": {
     "default_title": "TabVault",
     "default_popup": "popup.html",
@@ -27,6 +28,6 @@
     "type": "module"
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'none'"
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com"
   }
 }

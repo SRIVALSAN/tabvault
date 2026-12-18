@@ -11,6 +11,7 @@ import {
   Loader2,
   Pin,
   Save,
+  Sparkles,
 } from 'lucide-react';
 import { Logo } from '../components/Logo';
 import { openManager, requestSaveSession } from '../lib/messaging';
@@ -247,6 +248,17 @@ export function Popup() {
           <div className="panel-actions">
             <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setPending(null)}>
               Cancel
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={busy}
+              onClick={() => {
+                chrome.tabs.create({ url: chrome.runtime.getURL('manager.html#organize') });
+                window.close();
+              }}
+            >
+              <Sparkles size={15} /> AI Organize
             </button>
             <button type="submit" className="btn btn-primary" disabled={busy || pendingCount === 0}>
               {busy ? <Loader2 size={15} className="spin" /> : <Save size={15} />}

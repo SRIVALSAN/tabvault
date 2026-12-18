@@ -8,6 +8,7 @@ import {
   Pencil,
   Pin,
   RotateCcw,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -30,6 +31,7 @@ interface Props {
   onRestore: (tabs: SavedTab[], target: RestoreTarget) => void;
   onOpenTab: (tab: SavedTab) => void;
   onRemoveTabs: (tabs: SavedTab[]) => void;
+  onAiSummary: () => void;
 }
 
 export function SessionCard(props: Props) {
@@ -162,10 +164,37 @@ export function SessionCard(props: Props) {
             {matchingTabs && matchingTabs.length > 0 && (
               <span className="badge badge-accent">{plural(matchingTabs.length, 'match', 'matches')}</span>
             )}
+            {session.aiSummary && (
+              <span
+                className={`badge ${session.aiSummary.stale ? 'badge-warn' : 'badge-accent'} ai-hover-anchor`}
+              >
+                {session.aiSummary.stale ? 'AI Summary (Stale)' : 'AI Summary'}
+                <div className="ai-hover-card" role="tooltip">
+                  <div className="ai-hover-title">{session.aiSummary.contentType}</div>
+                  <p className="ai-hover-summary">{session.aiSummary.summary}</p>
+                  {session.aiSummary.tags.length > 0 && (
+                    <div className="ai-chips">
+                      {session.aiSummary.tags.slice(0, 5).map((t, i) => (
+                        <span key={`${t}-${i}`} className="ai-chip ai-chip-tag">
+                          #{t}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </span>
+            )}
           </div>
         </div>
 
         <div className="card-actions">
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={props.onAiSummary}
+            title={session.aiSummary ? 'View or regenerate AI summary' : 'Generate AI summary'}
+          >
+            <Sparkles size={14} /> AI Summary
+          </button>
           <button
             className="btn btn-secondary btn-sm"
             onClick={() => props.onRestore(ordered, 'current')}

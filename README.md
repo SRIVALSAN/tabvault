@@ -18,6 +18,7 @@ Save your open tabs into named sessions, close them to cut clutter, and restore 
 | **Search** | Instant search across session names, page titles and URLs, with matches highlighted. |
 | **Management** | Rename (double-click the name or use the menu), delete a session, remove tabs from a session, delete all, sort newest/oldest, and stats for sessions, tabs and storage used. |
 | **Backup** | Export to / import from a local JSON file. |
+| **AI Summaries** | Optional Gemini-powered collection summaries with progressive streaming, hover previews, editable suggested names, and stale-summary detection when tabs change. |
 
 ### Safety rules (enforced in `src/background/index.ts`)
 
@@ -152,7 +153,7 @@ scripts/                 icon generator, zip packager
 | `unlimitedStorage` | Lift the default 10 MB local quota for users with very large archives. Data still stays on the device. |
 | `favicon` | Show page icons from Chrome's own favicon cache (`_favicon/`), so no requests go to websites. |
 
-The extension pages' CSP sets `connect-src 'none'`, so the UI cannot make network requests at all.
+The extension pages' CSP allows `connect-src 'self' https://generativelanguage.googleapis.com` (with matching `host_permissions`) solely for optional user-configured Gemini AI summaries.
 
 ## Data format
 
@@ -175,3 +176,12 @@ Export files wrap the same `sessions` array in `{ app: 'TabVault', version: 1, e
 
 - Popup: <kbd>Enter</kbd> confirms the session name, <kbd>Esc</kbd> closes the popup.
 - Manager: <kbd>/</kbd> focuses search, <kbd>Esc</kbd> clears it or closes dialogs.
+
+## AI Model Benchmark
+
+3-task baseline run (`scripts/benchmark-models.mjs`) comparing `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite-preview` on collection summary and open-tab organization prompts:
+
+| Model | Success | Valid-JSON Rate | Avg Latency | Tokens (Prompt / Output) | Cost |
+| --- | --- | --- | --- | --- | --- |
+| `gemini-3.5-flash-lite` | 2 / 3 (66.7%) | 2 / 3 (66.7%) | 1,590 ms | 169 / 527 | Not returned by API |
+| `gemini-3.1-flash-lite-preview` | 3 / 3 (100%) | 3 / 3 (100%) | 83,679 ms | 236 / 797 | Not returned by API |

@@ -2,7 +2,7 @@
  * The ONLY persistence layer of TabVault. Everything lives in
  * chrome.storage.local under a single key. No network, no sync storage.
  */
-import type { SavedTab, Session, VaultData } from './types';
+import type { AiSummaryMetadata, SavedTab, Session, VaultData } from './types';
 import { isSavableUrl } from './urls';
 import { uid } from './util';
 
@@ -70,7 +70,30 @@ export function renameSession(id: string, name: string): Promise<void> {
 
 export function removeTabsFromSession(id: string, tabIds: string[]): Promise<void> {
   const drop = new Set(tabIds);
-  return updateSession(id, (s) => ({ ...s, tabs: s.tabs.filter((t) => !drop.has(t.id)) }));
+  return updateSession(id, (s) => ({
+    ...s,
+    tabs: s.tabs.filter((t) => !drop.has(t.id)),
+    ...(s.aiSummary ? { aiSummary: { ...s.aiSummary, stale: true } } : {}),
+  }));
+}
+
+/**
+ * Persists a validated AI summary onto an existing session.
+ * Only updates `session.name` when an explicit `approvedName` is provided.
+ */
+export function saveSessionAiSummary(
+  id: string,
+  aiSummary: AiSummaryMetadata,
+  approvedName?: string,
+): Promise<void> {
+  return updateSession(id, (s) => {
+    const trimmed = approvedName?.trim();
+    return {
+      ...s,
+      ...(trimmed ? { name: trimmed } : {}),
+      aiSummary: { ...aiSummary, stale: false },
+    };
+  });
 }
 
 function updateSession(id: string, fn: (s: Session) => Session): Promise<void> {
