@@ -28,23 +28,87 @@ Save your open tabs into named sessions, close them to cut clutter, and restore 
 5. If closing would empty the window, a blank tab is opened first.
 6. Save/close runs in the service worker, so it finishes even if the popup is dismissed.
 
-## Install (development)
+## Installation
 
-Requirements: Node 18+.
+TabVault is not on the Chrome Web Store yet, so you install it as an unpacked extension built from this repository.
+
+### Requirements
+
+- Google Chrome **104 or later** (check at `chrome://settings/help`)
+- [Git](https://git-scm.com/downloads)
+- [Node.js](https://nodejs.org/) **18 or later**, which includes npm (check with `node -v` and `npm -v`)
+
+### 1. Get the code
+
+```powershell
+git clone https://github.com/SRIVALSAN/tabvault.git
+cd tabvault
+```
+
+The code is on the `tabvault` branch, which is the default, so a plain clone gets it.
+
+### 2. Build the extension
 
 ```powershell
 npm install
 npm run build
 ```
 
-Then in Chrome:
+This creates a `dist` folder containing the ready-to-load extension (`manifest.json`, `popup.html`, `manager.html`, `background.js`, `assets/` and `icons/`).
 
-1. Open `chrome://extensions`.
-2. Turn on **Developer mode**.
-3. Click **Load unpacked** and pick the `dist` folder.
-4. Pin TabVault from the puzzle-piece menu.
+### 3. Load it into Chrome
 
-For live rebuilds while developing, run `npm run dev` (watch mode), then press the reload icon on the extension card after each change.
+1. Open `chrome://extensions` in the address bar.
+2. Turn on **Developer mode** (top-right toggle).
+3. Click **Load unpacked**.
+4. Select the `dist` folder inside the project (not the project folder itself).
+5. TabVault appears in the list. Click the puzzle-piece icon in the toolbar and pin **TabVault** so its icon is always visible.
+
+Keep the `dist` folder where it is: Chrome loads the extension from that folder each time it starts.
+
+### 4. Use it
+
+- Click the TabVault icon and choose **Save & Close All** to save and close the tabs in the current window.
+- To save only some tabs, Ctrl-click or Shift-click them in the tab strip first, then use **Save Selected** or **Save & Close Selected**.
+- Click **Sessions** in the popup to open the session manager, where you can search, restore, rename and delete sessions.
+
+### Updating
+
+```powershell
+git pull
+npm install
+npm run build
+```
+
+Then open `chrome://extensions` and click the reload icon on the TabVault card. Your saved sessions are kept: they live in Chrome's storage, not in the `dist` folder.
+
+### Installing from a zip
+
+To install on another computer without Node.js, build a package on a machine that has it:
+
+```powershell
+npm run zip
+```
+
+Copy the resulting `tabvault-<version>.zip` to the other computer, extract it to a permanent folder, then follow step 3 and choose the extracted folder.
+
+### Uninstalling
+
+Export a backup first from the session manager (**Export**) if you want to keep your sessions. Then open `chrome://extensions` and click **Remove** on the TabVault card. Removing the extension deletes all its saved sessions from Chrome.
+
+### Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| "Manifest file is missing or unreadable" | You picked the project folder. Choose the `dist` folder inside it. |
+| No `dist` folder | Run `npm run build` and check it finished without errors. |
+| `npm` is not recognised | Install Node.js, then open a new terminal. |
+| Changes don't appear after rebuilding | Click the reload icon on the TabVault card in `chrome://extensions`. |
+| Chrome shows a "developer mode extensions" warning at startup | This is normal for unpacked extensions. Dismiss it, or keep using it as is. |
+
+### Development
+
+`npm run dev` rebuilds `dist` on every change (unminified, with source maps). After each rebuild, click the reload icon on the extension card, then reopen the popup or refresh the manager page.
 
 ### Scripts
 
