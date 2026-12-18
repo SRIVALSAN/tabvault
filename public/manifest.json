@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "TabVault",
+  "short_name": "TabVault",
+  "version": "1.0.0",
+  "description": "Save open tabs into named sessions, close them, and restore them later. All data stays on your device.",
+  "minimum_chrome_version": "104",
+  "permissions": ["tabs", "storage", "unlimitedStorage", "favicon"],
+  "action": {
+    "default_title": "TabVault",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'none'"
+  }
+}
