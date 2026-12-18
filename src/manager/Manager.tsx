@@ -23,9 +23,20 @@ import {
   onSessionsChanged,
   removeTabsFromSession,
   renameSession,
+  saveSessionAiSummary,
 } from '../lib/storage';
-import type { SavedTab, Session } from '../lib/types';
+import { createProviderAdapter } from '../lib/ai/providers/adapters';
+import {
+  DEFAULT_AI_CONFIG,
+  generateCollectionSummary,
+  getAiConfig,
+  saveAiConfig,
+} from '../lib/ai/service';
+import type { AiProviderConfig } from '../lib/ai/types';
+import type { AiSummaryMetadata, SavedTab, Session } from '../lib/types';
 import { errorMessage, formatBytes, plural } from '../lib/util';
+import { AiSummaryModal } from './AiSummaryModal';
+import { OrganizeTabsModal } from './OrganizeTabsModal';
 import { RestoreDialog, type RestorePlan } from './RestoreDialog';
 import { SessionCard } from './SessionCard';
 
@@ -54,6 +65,12 @@ export function Manager() {
   const [focusedId, setFocusedId] = useState<string | null>(sessionIdFromHash);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [restorePlan, setRestorePlan] = useState<RestorePlan | null>(null);
+  const [aiSessionId, setAiSessionId] = useState<string | null>(null);
+  const [organizeOpen, setOrganizeOpen] = useState(() => window.location.hash === '#organize');
+  const [aiConfig, setAiConfig] = useState<AiProviderConfig>(DEFAULT_AI_CONFIG);
+  const [modelDraft, setModelDraft] = useState(DEFAULT_AI_CONFIG.model);
+  const [apiKeyDraft, setApiKeyDraft] = useState('');
+  const autoAttemptedRef = useRef<Set<string>>(new Set());
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [toast, setToast] = useState<Toast>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -71,11 +88,47 @@ export function Manager() {
     const refreshBytes = () => getBytesInUse().then(setBytes);
     getSessions().then(setSessions);
     refreshBytes();
+    getAiConfig().then((cfg) => {
+      setAiConfig(cfg);
+      setModelDraft(cfg.model || DEFAULT_AI_CONFIG.model);
+      setApiKeyDraft(cfg.apiKey ?? '');
+    });
     return onSessionsChanged((next) => {
       setSessions(next);
       refreshBytes();
     });
   }, []);
+
+  // Automatically generate AI summaries for sessions that don't have one yet
+  useEffect(() => {
+    if (!sessions || (!aiConfig.apiKey && !aiConfig.endpoint)) return;
+    const pending = sessions.filter(
+      (s) => !s.aiSummary && s.tabs.length > 0 && !autoAttemptedRef.current.has(s.id),
+    );
+    if (pending.length === 0) return;
+
+    let cancelled = false;
+    const adapter = createProviderAdapter(aiConfig);
+
+    (async () => {
+      for (const s of pending) {
+        if (cancelled) break;
+        autoAttemptedRef.current.add(s.id);
+        try {
+          const summary = await generateCollectionSummary(s, adapter);
+          if (!cancelled) {
+            await saveSessionAiSummary(s.id, summary);
+          }
+        } catch {
+          // Silently ignore background auto-summary failures; user can retry in modal
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sessions, aiConfig]);
 
   // Deep link from the popup: manager.html#session=<id>
   useEffect(() => {
@@ -275,6 +328,13 @@ export function Manager() {
         </label>
 
         <div className="toolbar-actions">
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={() => setOrganizeOpen(true)}
+            title="Use AI to group your currently open tabs into collections"
+          >
+            AI Organize
+          </button>
           <button className="btn btn-ghost btn-sm" onClick={doExport} disabled={!sessions?.length} title="Download a JSON backup">
             <Download size={14} /> Export
           </button>
@@ -301,6 +361,43 @@ export function Manager() {
           </button>
         </div>
       </div>
+
+      <form
+        className="ai-key-bar"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const next: AiProviderConfig = {
+            provider: 'gemini',
+            model: modelDraft.trim() || DEFAULT_AI_CONFIG.model,
+            apiKey: apiKeyDraft.trim(),
+          };
+          autoAttemptedRef.current.clear();
+          setAiConfig(next);
+          run(() => saveAiConfig(next), 'Gemini settings saved.');
+        }}
+      >
+        <label htmlFor="tv-gemini-model">Gemini Model</label>
+        <input
+          id="tv-gemini-model"
+          type="text"
+          className="input input-sm"
+          placeholder="gemini-2.5-flash-lite"
+          value={modelDraft}
+          onChange={(e) => setModelDraft(e.target.value)}
+        />
+        <label htmlFor="tv-api-key">API Key</label>
+        <input
+          id="tv-api-key"
+          type="password"
+          className="input input-sm"
+          placeholder="Paste your Gemini API key…"
+          value={apiKeyDraft}
+          onChange={(e) => setApiKeyDraft(e.target.value)}
+        />
+        <button type="submit" className="btn btn-secondary btn-sm">
+          Save
+        </button>
+      </form>
 
       {searching && (
         <p className="result-count">
@@ -343,10 +440,38 @@ export function Manager() {
               onRestore={(tabs, target) => beginRestore(session, tabs, target)}
               onOpenTab={(tab) => run(() => openSingle(tab))}
               onRemoveTabs={(tabs) => setConfirm({ kind: 'removeTabs', session, tabs })}
+              onAiSummary={() => setAiSessionId(session.id)}
             />
           ))
         )}
       </main>
+
+      {organizeOpen && (
+        <OrganizeTabsModal
+          existingSessions={sessions ?? []}
+          onApplied={(count) =>
+            showToast({ kind: 'success', text: `Created ${plural(count, 'collection')} from open tabs.` })
+          }
+          onClose={() => setOrganizeOpen(false)}
+        />
+      )}
+
+      {aiSessionId && (() => {
+        const aiSession = sessions?.find((s) => s.id === aiSessionId);
+        if (!aiSession) return null;
+        return (
+          <AiSummaryModal
+            session={aiSession}
+            onSave={(summary: AiSummaryMetadata, approvedName?: string) =>
+              run(
+                () => saveSessionAiSummary(aiSession.id, summary, approvedName),
+                approvedName ? 'AI summary and collection name saved.' : 'AI summary saved.',
+              )
+            }
+            onClose={() => setAiSessionId(null)}
+          />
+        );
+      })()}
 
       {confirm?.kind === 'delete' && (
         <ConfirmDialog

@@ -13,6 +13,19 @@ export interface SavedTab {
 
 export type SessionSource = 'all' | 'selected' | 'import';
 
+export interface AiSummaryMetadata {
+  suggestedCollectionName?: string;
+  summary: string;
+  keyTopics: string[];
+  tags: string[];
+  contentType: string;
+  confidence: number;
+  generatedAt: string;
+  model: string;
+  schemaVersion: string;
+  stale?: boolean;
+}
+
 export interface Session {
   id: string;
   name: string;
@@ -21,6 +34,7 @@ export interface Session {
   updatedAt: number;
   source: SessionSource;
   tabs: SavedTab[];
+  aiSummary?: AiSummaryMetadata;
 }
 
 export interface VaultData {

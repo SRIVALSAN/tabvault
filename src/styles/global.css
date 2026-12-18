@@ -153,7 +153,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); width
 }
 @keyframes fade { from { opacity: 0; } }
 .modal {
-  width: min(460px, 100%); background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-lg);
+  width: clamp(460px, 70vw, 760px); max-width: 100%; max-height: 88vh; overflow-y: auto;
+  background: var(--surface); border-radius: 14px; box-shadow: var(--shadow-lg);
   padding: 20px; display: grid; gap: 14px; border: 1px solid var(--border);
 }
 .modal-title { font-size: 17px; font-weight: 650; }
@@ -305,3 +306,60 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); width
   .card-actions .btn { display: none; }
   .preview { padding-left: 14px; }
 }
+
+/* ---------- AI Summary Modal ---------- */
+.ai-modal { display: flex; flex-direction: column; gap: 12px; }
+.ai-notice { font-size: 12px; color: var(--muted); background: var(--surface-2, rgba(128,128,128,0.08)); padding: 8px 10px; border-radius: 6px; }
+.ai-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ai-toolbar-actions { display: flex; gap: 8px; align-items: center; }
+.ai-status { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: rgba(128,128,128,0.12); }
+.ai-status-generating, .ai-status-validating { color: var(--accent, #2563eb); }
+.ai-status-completed { color: #16a34a; }
+.ai-status-failed { color: #dc2626; }
+.ai-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; }
+.ai-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.ai-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.ai-error { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 6px; background: rgba(220,38,38,0.1); color: #dc2626; font-size: 13px; }
+.ai-preview { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; }
+.ai-summary-text { margin: 0; font-size: 13px; line-height: 1.45; }
+.ai-meta-row { display: flex; gap: 16px; flex-wrap: wrap; }
+.ai-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ai-chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: rgba(128,128,128,0.12); }
+.ai-chip-tag { opacity: 0.85; }
+.ai-apply-name { margin-top: 4px; font-size: 12px; }
+.badge-warn { background: rgba(234,179,8,0.18); color: #b45309; }
+
+/* ---------- Simple API Key Bar & Hover Summary ---------- */
+.ai-key-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface, transparent); }
+.ai-key-bar label { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ai-key-bar input { flex: 1; min-width: 220px; }
+.ai-hover-anchor { position: relative; cursor: help; }
+.ai-hover-card {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  width: 300px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg, #ffffff);
+  color: var(--text, #111827);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  text-align: left;
+}
+.ai-hover-anchor:hover .ai-hover-card,
+.ai-hover-anchor:focus-within .ai-hover-card { display: flex; flex-direction: column; gap: 6px; }
+.ai-hover-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent, #2563eb); }
+.ai-hover-summary { margin: 0; font-size: 12px; line-height: 1.45; font-weight: 400; white-space: normal; }
+
+/* ---------- Organize Tabs Modal ---------- */
+.org-group { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.org-group:last-child { border-bottom: none; }
+.org-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.org-group-head strong { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.org-tab-list { margin: 4px 0 0; padding-left: 18px; font-size: 12px; color: var(--muted); }
+.org-dup { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.org-clarify-row { display: flex; gap: 8px; margin-top: 6px; }
+.org-clarify-row input { flex: 1; }

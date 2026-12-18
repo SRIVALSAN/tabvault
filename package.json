@@ -1,6 +1,6 @@
 {
   "name": "tabvault",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "TabVault — a local-only tab session manager for Chrome (Manifest V3).",
   "type": "module",
@@ -9,6 +9,7 @@
     "dev": "vite build --watch --mode development",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "zip": "node scripts/zip.mjs"
   },
   "dependencies": {
